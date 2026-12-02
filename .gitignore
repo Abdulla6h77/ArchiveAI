@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+backend/venv/
+backend/.env
+backend/test_archive.db
+*.log
+backend/uvicorn_*.txt
+backend/backend_task.log
+frontend/dev_*.txt
+
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/.env.local
+
+# macOS
+.DS_Store
