@@ -1,79 +1,85 @@
 # ArchiveAI
 
-> **Personal learning and knowledge management** — capture technical videos, courses, articles and research, write your own understanding, and export to Obsidian.
+**A local-first workspace for learning, notes, and knowledge—connected to Obsidian.**
 
-ArchiveAI is a local-first full-stack application. PostgreSQL stores application metadata and the learning workflow; Obsidian (via Markdown export) is the permanent knowledge archive. Phase 1 requires **no paid AI API calls** — all learning is manual.
+ArchiveAI helps you save technical videos, courses, articles, documentation, and research in one place. Write your own understanding, track what you have learned, and export clean Markdown notes directly into your Obsidian vault.
 
-## Features (Phase 1)
+Your metadata and learning workflow live in PostgreSQL. Your permanent notes live in Obsidian.
 
-- Resource CRUD with types (YouTube, article, course, documentation, other), categories, tags, statuses (To Learn / Learning / Learned / Archived)
-- Search, category filtering, status filtering
-- Personal understanding editor, key takeaways, questions, practical applications
-- Dashboard statistics and today's activity
-- One-way Markdown export to an Obsidian vault (YAML frontmatter, category folders, stable filenames, conflict detection)
-- Vault path validation and connection status
-- Prepared interfaces for future AI feedback, transcript extraction, semantic search, spaced repetition (not implemented)
+---
+
+## Features
+
+- Capture resources with title, source URL, type, category, and tags
+- Organize learning with four statuses: To Learn, Learning, Learned, Archived
+- Write your own understanding, key takeaways, questions, and practical application ideas
+- Search across titles, URLs, and notes
+- Filter by status, category, and resource type
+- Dashboard statistics and recent activity
+- Export resources to Obsidian as Markdown notes with YAML frontmatter
+- Safe exports: stable filenames, category folders, conflict detection, and path traversal protection
+- Responsive interface with sidebar navigation
+
+---
 
 ## Tech Stack
 
-| Layer    | Technology                                    |
-| -------- | --------------------------------------------- |
+| Layer | Technology |
+| --- | --- |
 | Frontend | Next.js 15, React 19, TypeScript, Tailwind CSS 4 |
-| Backend  | Python 3.11+, FastAPI, SQLAlchemy, Pydantic   |
-| Database | PostgreSQL 15+                                |
-| Export   | Local Markdown files into an Obsidian vault   |
+| Backend | Python, FastAPI, SQLAlchemy, Pydantic |
+| Database | PostgreSQL |
+| Notes | Obsidian vault (Markdown export) |
+
+---
 
 ## Project Structure
 
-```
+```text
 ArchiveAI/
-├── backend/               # FastAPI application
+├── backend/
 │   ├── app/
-│   │   ├── main.py        # App entrypoint & CORS
-│   │   ├── config.py      # Settings
-│   │   ├── database.py    # SQLAlchemy engine/session
-│   │   ├── models.py      # ORM models
-│   │   ├── schemas.py     # Pydantic schemas
-│   │   ├── scraper.py     # (future) extraction
-│   │   ├── ai_processor.py# (future) AI interfaces
-│   │   ├── obsidian.py    # Markdown export service
-│   │   └── routes/        # API endpoints
-│   ├── alembic/           # Database migrations
-│   ├── tests/             # pytest suite
+│   │   ├── main.py          # App entrypoint and CORS
+│   │   ├── config.py        # Settings
+│   │   ├── database.py      # Engine and sessions
+│   │   ├── models.py        # Database models
+│   │   ├── schemas.py       # Request and response schemas
+│   │   ├── obsidian.py      # Markdown export service
+│   │   └── routes/          # API endpoints
+│   ├── alembic/             # Database migrations
+│   ├── tests/               # Backend tests
 │   └── .env.example
-└── frontend/              # Next.js application
-    └── src/
-        ├── app/           # App router pages
-        ├── components/    # React components
-        └── lib/           # API helpers
+├── frontend/
+│   ├── src/app/             # Pages
+│   ├── src/components/      # UI components
+│   └── src/lib/             # API client
+└── docker-compose.yml       # Local PostgreSQL
 ```
 
-## Windows Setup
+---
+
+## Getting Started
 
 ### Prerequisites
 
-- Python 3.11+ (recommended; 3.13 requires build tools)
-- Node.js 18+
-- PostgreSQL 15+ (local install) **or** Docker (for the database)
+- Python 3.11 or newer (3.11 recommended)
+- Node.js 18 or newer
+- PostgreSQL 15 or newer, or Docker Desktop
 
-### 1. PostgreSQL
+### 1. Database
 
-**Option A — Local PostgreSQL (recommended on Windows):**
-
-Install PostgreSQL from https://www.postgresql.org/download/windows/. During/after install, ensure the service `postgresql-x64-18` is running and you know the `postgres` user password. Create the database:
+**Local PostgreSQL:**
 
 ```powershell
-$env:PGPASSWORD="postgres"
-& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U postgres -h 127.0.0.1 -p 5432 -c "CREATE DATABASE archive_ai;"
+$env:PGPASSWORD = "postgres"
+& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U postgres -h 127.0.0.1 -c "CREATE DATABASE archive_ai;"
 ```
 
-**Option B — Docker:**
+**Docker:**
 
 ```powershell
 docker compose up -d
 ```
-
-This starts Postgres 15 on port 5432 with user/password/db `postgres`/`postgres`/`archive_ai`.
 
 ### 2. Backend
 
@@ -83,22 +89,16 @@ python -m venv venv
 .\venv\Scripts\activate
 pip install -r requirements.txt
 copy .env.example .env
-# Edit .env: set DATABASE_URL, FRONTEND_URL, OBSIDIAN_VAULT_PATH
 ```
 
-Run migrations:
+Edit `.env` with your database URL and vault path, then run migrations:
 
 ```powershell
-.\venv\Scripts\python -m alembic upgrade head
+python -m alembic upgrade head
+python -m uvicorn app.main:app --reload
 ```
 
-Start the API:
-
-```powershell
-.\venv\Scripts\python -m uvicorn app.main:app --reload
-```
-
-API: http://localhost:8000 — health check at `/health`.
+The API runs at `http://localhost:8000`.
 
 ### 3. Frontend
 
@@ -108,37 +108,54 @@ npm install
 npm run dev
 ```
 
-App: http://localhost:3000
+Open `http://localhost:3000`.
 
-### 4. Obsidian vault (optional, for export)
+If your backend runs on a different port, create `frontend/.env.local`:
 
-Set `OBSIDIAN_VAULT_PATH` in `backend/.env` to the **absolute path** of your vault folder (or any folder you want notes written to), e.g.:
-
-```
-OBSIDIAN_VAULT_PATH=C:\Users\YourName\Documents\ObsidianVault
+```text
+NEXT_PUBLIC_API_URL=http://localhost:8001
 ```
 
-Restart the backend. The dashboard shows vault connection status. Notes are written into category subfolders inside the vault. See "Connecting your actual Obsidian vault" below.
+---
 
-## Environment Variables
+## Configuration
 
-| Variable             | Description                                  | Example                                                  |
-| -------------------- | -------------------------------------------- | -------------------------------------------------------- |
-| `DATABASE_URL`       | PostgreSQL connection string                 | `postgresql://postgres:postgres@localhost:5432/archive_ai` |
-| `OPENAI_API_KEY`     | (Phase 2+) OpenAI key — not required Phase 1 | `sk-proj-xxxx`                                           |
-| `FRONTEND_URL`       | Frontend origin for CORS                     | `http://localhost:3000`                                  |
-| `OBSIDIAN_VAULT_PATH`| Absolute path to your Obsidian vault folder  | `C:\Users\You\Documents\ObsidianVault`                   |
+Edit `backend/.env`:
 
-Never commit `.env`.
+| Variable | Description | Example |
+| --- | --- | --- |
+| `DATABASE_URL` | PostgreSQL connection string | `postgresql://postgres:postgres@localhost:5432/archive_ai` |
+| `FRONTEND_URL` | Frontend origin used for CORS | `http://localhost:3000` |
+| `OBSIDIAN_VAULT_PATH` | Absolute path to your Obsidian vault | `C:\Users\You\Documents\MyVault` |
+| `OPENAI_API_KEY` | Optional, reserved for future use | `sk-proj-xxxx` |
 
-## Manual End-to-End Test
+Never commit `.env`. Only `.env.example` is tracked.
 
-1. Start Postgres, backend (`uvicorn`) and frontend (`npm run dev`).
-2. Open http://localhost:3000.
-3. Click **Capture**, paste a video URL, fill in title/category/understanding, set status to **Learned**, save.
-4. Open the resource, click **Export to Obsidian**.
-5. Verify a Markdown file was created under `<vault>/<category>/<id>-<slug>.md` with YAML frontmatter and your understanding.
-6. Re-exporting the same resource without changes should report a **conflict** (no silent overwrite). Use the overwrite confirmation to replace.
+---
+
+## Obsidian Setup
+
+1. Find your vault folder path in Obsidian.
+2. Set `OBSIDIAN_VAULT_PATH` in `backend/.env` to that folder's absolute path.
+3. Restart the backend.
+4. The dashboard shows the vault connection status.
+5. Export a resource from its detail page.
+
+Notes are written to `<vault>/<category>/<id>-<title>.md` with YAML frontmatter and sections for understanding, takeaways, questions, and practical applications.
+
+Existing notes are never silently overwritten. Re-exporting the same resource reports a conflict unless overwrite is explicitly confirmed.
+
+---
+
+## Usage
+
+1. Open the app and use **Capture** to add a URL or create a resource manually.
+2. Open the resource and write your own understanding.
+3. Change the status to **Learned** when finished.
+4. Click **Export to Obsidian** to save the note in your vault.
+5. Use **Library** to search and filter everything you have saved.
+
+---
 
 ## Tests
 
@@ -146,7 +163,7 @@ Backend:
 
 ```powershell
 cd backend
-.\venv\Scripts\python -m pytest
+python -m pytest
 ```
 
 Frontend:
@@ -158,22 +175,8 @@ npx tsc --noEmit
 npm run build
 ```
 
-## Connecting Your Actual Obsidian Vault
+---
 
-1. Open Obsidian and note your vault's folder location (Settings → "Files and links" shows the vault path; or right-click the vault in the vault switcher).
-2. Set `OBSIDIAN_VAULT_PATH` in `backend/.env` to that folder's absolute Windows path, e.g. `C:\Users\YourName\Documents\MyVault`.
-3. Restart the backend.
-4. The dashboard's "Obsidian vault" card should show **Connected**. If not, use the validate input to test a path.
-5. Export a resource; the note appears inside the vault under a category folder. Obsidian will index it automatically.
-6. Phase 1 is one-way export only — editing in Obsidian will not sync back. Re-exporting requires explicit overwrite to avoid clobbering your edits.
+## License
 
-## Implemented Features & Limitations
-
-- ✅ Resource CRUD, search, filtering, dashboard stats
-- ✅ Manual learning workflow (no API key needed)
-- ✅ One-way Markdown export to Obsidian with conflict detection and path-traversal protection
-- ⚠️ AI feedback, transcript extraction, semantic search, spaced repetition: interfaces prepared, not implemented
-- ⚠️ No authentication / multi-user (single local user)
-- ⚠️ No bidirectional Obsidian sync
-- ⚠️ Scraper (Trafilatura) not wired into the UI in Phase 1
-- ⚠️ Database auto-creates tables on startup; Alembic migrations provided for formal management
+MIT
